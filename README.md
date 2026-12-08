@@ -99,4 +99,4 @@ MIT License.
 
 <sub>PUBLIC RESEARCH TOOLS</sub>
 
-[Reg Saddler](https://github.com/regsaddler) · [receipt-run-lite](https://github.com/regsaddler/receipt-run-lite) · [semantic-entropy](https://github.com/regsaddler/semantic-entropy) · [Difference Theory](https://differencetheory.com)
+[Reg Saddler](https://github.com/regsaddler) · [receipt-run-lite](https://github.com/regsaddler/receipt-run-lite) · [semantic-entropy](https://github.com/regsaddler/semantic-entropy) · [Difference Theory](https://differencetheory.com) · [Boundary Snapshot 01](https://differencetheory.com/boundary-snapshot-01/)
