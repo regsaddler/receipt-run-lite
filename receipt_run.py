@@ -48,16 +48,16 @@ def _atomic_json(path: Path, value: dict[str, Any]) -> None:
     payload = (json.dumps(value, indent=2, sort_keys=True, ensure_ascii=True) + "\n").encode(
         "utf-8"
     )
+    handle = _open_exclusive_binary(temporary)
     try:
-        with _open_exclusive_binary(temporary) as handle:
+        with handle:
             handle.write(payload)
             handle.flush()
             os.fsync(handle.fileno())
         # A hard link publishes without replacing a path created after preflight.
         os.link(temporary, path)
     finally:
-        if temporary.exists():
-            temporary.unlink()
+        temporary.unlink(missing_ok=True)
 
 
 def _require_new_paths(paths: Sequence[Path]) -> None:
@@ -88,10 +88,13 @@ def run_command(
     if not command:
         raise ValueError("command must not be empty")
 
-    receipt_path = receipt_path.resolve()
+    # Do not resolve a dangling receipt symlink into a different destination.
+    receipt_path = receipt_path.parent.resolve() / receipt_path.name
     stem = receipt_path.name.removesuffix(receipt_path.suffix)
     stdout_path = receipt_path.with_name(f"{stem}.stdout")
     stderr_path = receipt_path.with_name(f"{stem}.stderr")
+    if receipt_path in (stdout_path, stderr_path):
+        raise FileExistsError("receipt path conflicts with a stream path")
     receipt_path.parent.mkdir(parents=True, exist_ok=True)
     _require_new_paths((receipt_path, stdout_path, stderr_path))
 
