@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -8,11 +9,49 @@ import tempfile
 import time
 import unittest
 
+import receipt_run
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "receipt_run.py"
 
 
 class ReceiptRunTests(unittest.TestCase):
+    def test_temp_collision_preserves_existing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "run.json"
+            temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+            temp.write_bytes(b"owned by another run")
+            with self.assertRaises(FileExistsError):
+                receipt_run._atomic_json(path, {})
+            self.assertEqual(temp.read_bytes(), b"owned by another run")
+            self.assertFalse(path.exists())
+
+    def test_receipt_link_rejected_before_launch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            link = root / "linked.json"
+            try:
+                link.symlink_to(root / "uncreated.json")
+            except (NotImplementedError, OSError) as exc:
+                self.skipTest(f"symlink unavailable: {exc}")
+            result = self.invoke("--output", str(link), "--", sys.executable, "-c", "pass")
+            self.assertEqual(result.returncode, 2)
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(list(root.iterdir()), [link])
+
+    def test_stream_name_rejected_before_launch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for output in (root / "run.stdout", root / "run.stderr"):
+                with self.subTest(output=output):
+                    result = self.invoke(
+                        "--output", str(output), "--", sys.executable, "-c",
+                        "import pathlib,sys; pathlib.Path(sys.argv[1]).touch()",
+                        str(root / "ran"),
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(list(root.iterdir()), [])
+
     def invoke(self, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, "-B", str(SCRIPT), *args],
