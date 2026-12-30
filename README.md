@@ -42,6 +42,9 @@ This self-contained example creates three files:
 any existing receipt or stream path. To record your own command, replace the
 command after `--` and choose a fresh receipt path.
 
+**[Did it stick?](examples/did-it-stick/)** Every save looks successful.
+Can you spot the one that changes too much?
+
 ## How it works
 
 "The test passed" is prose. A receipt makes the narrower observation
